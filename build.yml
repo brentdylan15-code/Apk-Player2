@@ -1,0 +1,33 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Arrange files
+        run: |
+          if [ -f app_build.gradle.kts ]; then
+            mkdir -p app/src/main/java/com/apkplayer/app/engine app/src/main/res/values app/src/main/res/xml
+            mv -f root_build.gradle.kts build.gradle.kts
+            mv -f app_build.gradle.kts app/build.gradle.kts
+            mv -f AndroidManifest.xml app/src/main/
+            mv -f ApkScanner.kt MainActivity.kt app/src/main/java/com/apkplayer/app/
+            mv -f InstallerEngine.kt PlayEngine.kt app/src/main/java/com/apkplayer/app/engine/
+            mv -f strings.xml themes.xml app/src/main/res/values/
+            mv -f file_paths.xml app/src/main/res/xml/
+          fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ApkPlayer-debug
+          path: app/build/outputs/apk/debug/*.apk
